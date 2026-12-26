@@ -1,0 +1,58 @@
+export const SCREENSHOTS = [
+  {
+    id: 'player',
+    label: 'Full Player',
+    src: '/images/screenshots/player.webp',
+    alt: 'Saturn full-screen music player with dynamic artwork backdrop and playback controls',
+    caption: 'Dynamic artwork mesh backdrop with clean transport controls, lyrics, queue, and live audio info.',
+  },
+  {
+    id: 'home',
+    label: 'Listen Now',
+    src: '/images/screenshots/home.webp',
+    alt: 'Saturn Home Listen Now screen with Top Picks and Recently Played',
+    caption: 'Instant local Home snapshot that paints immediately on launch and refreshes silently in the background.',
+  },
+  {
+    id: 'lyrics',
+    label: 'Synced Lyrics',
+    src: '/images/screenshots/lyrics.webp',
+    alt: 'Saturn letter-synced lyrics view with translation and romanization buttons',
+    caption: 'Word and letter-synced lyrics with inline translation, romanization, and tap-to-seek.',
+  },
+  {
+    id: 'queue',
+    label: 'Queue',
+    src: '/images/screenshots/queue.webp',
+    alt: 'Saturn playback queue with shuffle, repeat, autoplay, and drag-to-reorder handles',
+    caption: 'Drag-to-reorder queue with shuffle, repeat, radio continuation, and one-tap clearing.',
+  },
+  {
+    id: 'search',
+    label: 'Search',
+    src: '/images/screenshots/search.webp',
+    alt: 'Saturn search screen with instant search bar and gradient browse category cards',
+    caption: 'Instant search across songs, albums, playlists, artists, and videos with browse categories.',
+  },
+  {
+    id: 'library',
+    label: 'Library',
+    src: '/images/screenshots/library.webp',
+    alt: 'Saturn library view with Favorite Songs, Playlists, Artists, Albums, Replay, and History',
+    caption: 'Unified library for favorites, custom playlists with related-song suggestions, albums, and history.',
+  },
+  {
+    id: 'replay',
+    label: 'Your Replay',
+    src: '/images/screenshots/replay.webp',
+    alt: 'Saturn Your Replay screen showing circular completion meter and daily listening rhythm chart',
+    caption: 'Local listening insights with completion ring, daily rhythm breakdown, artist share, and mood charts.',
+  },
+  {
+    id: 'about',
+    label: 'About & Updates',
+    src: '/images/screenshots/about.webp',
+    alt: 'Saturn About screen showing app version, engine info, and built-in GitHub Releases updater',
+    caption: 'Built-in GitHub Releases updater with SHA-256 verification and clean release metadata.',
+  },
+];

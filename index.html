@@ -1,0 +1,804 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Saturn — Music, refined for speed, clarity, and pure immersion.</title>
+    <meta
+      name="description"
+      content="Download Saturn for Android. A minimal, AMOLED black and white music player inspired by Apple Music — featuring adaptive streaming, zero-restart crossfade, synced lyrics, headphone spatial audio, and built-in GitHub updates."
+    />
+    <meta name="theme-color" content="#000000" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="author" content="Mayur Mahajan" />
+    <meta name="robots" content="index, follow" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Saturn" />
+    <meta property="og:title" content="Saturn — Android Music Player" />
+    <meta
+      property="og:description"
+      content="Music, refined for speed, clarity, and pure immersion. Download the latest stable universal APK directly from GitHub Releases."
+    />
+    <meta property="og:image" content="/images/social-preview.png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta property="og:image:alt" content="Saturn Android music player preview" />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Saturn — Android Music Player" />
+    <meta
+      name="twitter:description"
+      content="Minimal, Apple Music–inspired Android music player with adaptive streaming, dual-deck crossfade, synced lyrics, and spatial audio."
+    />
+    <meta name="twitter:image" content="/images/social-preview.png" />
+
+    <!-- Favicons & Manifest -->
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/images/favicon-64.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+
+    <!-- Preload critical display font -->
+    <link
+      rel="preload"
+      href="/fonts/poppins-bold.ttf"
+      as="font"
+      type="font/ttf"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/poppins-regular.ttf"
+      as="font"
+      type="font/ttf"
+      crossorigin
+    />
+    <link rel="preload" as="image" href="/images/screenshots/player.webp" />
+
+    <!-- Structured Data -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Saturn",
+        "operatingSystem": "Android 8.0+",
+        "applicationCategory": "MultimediaApplication",
+        "description": "A minimal, fast, Apple Music-inspired music streaming app for Android with adaptive streaming, dual-deck crossfade, synced lyrics, and headphone spatial audio.",
+        "license": "https://github.com/mayurdocs/Saturn/blob/main/LICENSE",
+        "author": {
+          "@type": "Person",
+          "name": "Mayur Mahajan",
+          "url": "https://github.com/mayurdocs"
+        },
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "downloadUrl": "https://github.com/mayurdocs/Saturn/releases/latest"
+      }
+    </script>
+
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+
+    <!-- Navigation -->
+    <header class="site-header" id="site-header">
+      <div class="container nav-inner">
+        <a href="#top" class="brand" aria-label="Saturn home">
+          <img
+            src="/images/saturn-mark-white.png"
+            alt=""
+            width="28"
+            height="28"
+            class="brand-mark"
+          />
+          <span class="brand-name">Saturn</span>
+        </a>
+
+        <nav class="nav-links" aria-label="Primary navigation">
+          <a href="#features">Features</a>
+          <a href="#screenshots">Screenshots</a>
+          <a href="#changelog">Changelog</a>
+          <a href="#install">Install</a>
+        </nav>
+
+        <div class="nav-actions">
+          <a
+            href="https://github.com/mayurdocs/Saturn"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="icon-btn"
+            aria-label="Saturn GitHub repository"
+            title="GitHub repository"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+              <path
+                d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"
+              />
+            </svg>
+          </a>
+          <a
+            href="https://github.com/mayurdocs/Saturn/releases/download/v1.0.0/Saturn-v1.0.0-universal.apk"
+            class="btn btn-primary btn-sm"
+            data-download-link
+          >
+            <span>Download</span>
+          </a>
+          <button
+            type="button"
+            class="menu-toggle"
+            id="menu-toggle"
+            aria-label="Open menu"
+            aria-expanded="false"
+            aria-controls="mobile-menu"
+          >
+            <span></span>
+            <span></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="mobile-menu" id="mobile-menu" hidden>
+        <nav aria-label="Mobile navigation" class="mobile-menu-inner">
+          <a href="#features">Features</a>
+          <a href="#screenshots">Screenshots</a>
+          <a href="#changelog">Changelog</a>
+          <a href="#install">Install &amp; Requirements</a>
+          <a
+            href="https://github.com/mayurdocs/Saturn"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub Repository
+          </a>
+          <a
+            href="https://github.com/mayurdocs/Saturn/releases/download/v1.0.0/Saturn-v1.0.0-universal.apk"
+            class="btn btn-primary btn-block"
+            data-download-link
+          >
+            Download SATURN
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main-content">
+      <!-- Hero Section -->
+      <section class="hero" id="top">
+        <div class="hero-ambient" aria-hidden="true"></div>
+        <div class="container hero-inner">
+          <div class="hero-copy">
+            <img
+              src="/images/saturn-logo.webp"
+              alt="Saturn app icon"
+              width="72"
+              height="72"
+              class="hero-app-icon reveal"
+            />
+
+            <a href="#changelog" class="version-pill reveal" id="hero-version-pill">
+              <span class="status-dot" data-status-dot aria-hidden="true"></span>
+              <span data-release-status-label>Checking latest stable release…</span>
+              <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M6 3l5 5-5 5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </a>
+
+            <h1 class="hero-title reveal">
+              Music, refined for speed, clarity, and pure immersion.
+            </h1>
+
+            <p class="hero-subtitle reveal">
+              A minimal, Apple Music–inspired Android music player built with Kotlin, Jetpack Compose, and Media3. Adaptive streaming, zero-restart crossfade, synced lyrics, and headphone spatial audio — completely open source.
+            </p>
+
+            <div class="hero-cta-group reveal">
+              <a
+                href="https://github.com/mayurdocs/Saturn/releases/download/v1.0.0/Saturn-v1.0.0-universal.apk"
+                class="btn btn-primary btn-lg"
+                id="hero-download-btn"
+                data-download-link
+              >
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M12 3v12m0 0l-5-5m5 5l5-5M4 19h16" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span data-download-label>Download SATURN</span>
+              </a>
+
+              <a
+                href="https://github.com/mayurdocs/Saturn"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn btn-secondary btn-lg"
+              >
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                  <path
+                    d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"
+                  />
+                </svg>
+                <span>View Source</span>
+              </a>
+            </div>
+
+            <!-- Live Release Meta Bar -->
+            <dl class="release-strip reveal" id="release-strip" aria-live="polite">
+              <div class="release-strip-item">
+                <dt>Version</dt>
+                <dd data-meta-version class="skeleton-text">v1.0.0</dd>
+              </div>
+              <div class="release-strip-divider" aria-hidden="true"></div>
+              <div class="release-strip-item">
+                <dt>Released</dt>
+                <dd data-meta-date class="skeleton-text">Loading…</dd>
+              </div>
+              <div class="release-strip-divider" aria-hidden="true"></div>
+              <div class="release-strip-item">
+                <dt>APK Size</dt>
+                <dd data-meta-size class="skeleton-text">Loading…</dd>
+              </div>
+              <div class="release-strip-divider" aria-hidden="true"></div>
+              <div class="release-strip-item">
+                <dt>Platform</dt>
+                <dd>Android 8.0+</dd>
+              </div>
+            </dl>
+
+            <p class="hero-sub-links reveal">
+              <a
+                href="https://github.com/mayurdocs/Saturn/releases/download/v1.0.0/SHA256SUMS.txt"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-checksum-link
+              >
+                SHA-256 Checksum
+              </a>
+              <span aria-hidden="true">·</span>
+              <a
+                href="https://github.com/mayurdocs/Saturn/releases/tag/v1.0.0"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-release-page-link
+              >
+                Release Notes
+              </a>
+              <span aria-hidden="true">·</span>
+              <a href="#install">Install Guide</a>
+            </p>
+          </div>
+
+          <!-- Hero Device Triptych -->
+          <div class="hero-visual reveal" aria-label="Saturn app screenshots preview">
+            <figure class="device-frame device-left">
+              <img
+                src="/images/screenshots/home.webp"
+                alt="Saturn Listen Now screen"
+                width="666"
+                height="1280"
+                loading="eager"
+                decoding="async"
+              />
+            </figure>
+            <figure class="device-frame device-center">
+              <img
+                src="/images/screenshots/player.webp"
+                alt="Saturn full-screen player"
+                width="666"
+                height="1280"
+                loading="eager"
+                fetchpriority="high"
+                decoding="async"
+              />
+            </figure>
+            <figure class="device-frame device-right">
+              <img
+                src="/images/screenshots/lyrics.webp"
+                alt="Saturn synced lyrics view"
+                width="666"
+                height="1280"
+                loading="eager"
+                decoding="async"
+              />
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- Features Section -->
+      <section class="section" id="features">
+        <div class="container">
+          <div class="section-header reveal">
+            <p class="eyebrow">Built for listening</p>
+            <h2 class="section-title">Everything that matters. Nothing in the way.</h2>
+            <p class="section-subtitle">
+              Engineered from the ground up around fast Media3 playback, tactile monochrome surfaces, and clean controls.
+            </p>
+          </div>
+
+          <div class="features-grid">
+            <article class="feature-card feature-card-wide reveal">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+                </svg>
+              </div>
+              <h3>Fast Adaptive Streaming &amp; Deep Buffering</h3>
+              <p>
+                Media3 / ExoPlayer foreground <code>MediaSessionService</code> with adaptive Opus/AAC selection, 1 MB ranged chunk disk caching (250 MB–2 GB LRU), retry backoff, and up to 8 MB lookahead buffering.
+              </p>
+            </article>
+
+            <article class="feature-card reveal">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 17c3.5 0 5-10 8-10s4.5 10 8 10" />
+                  <path d="M4 7c3.5 0 5 10 8 10s4.5-10 8-10" opacity="0.45" />
+                </svg>
+              </div>
+              <h3>Zero-Restart Crossfade</h3>
+              <p>
+                Equal-power dual-deck crossfade (Off, 2s, 4s, 6s, 8s, or 10s) with synced artwork transitions — on both natural endings and manual Next taps.
+              </p>
+            </article>
+
+            <article class="feature-card reveal">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 18v-6a9 9 0 0118 0v6" />
+                  <path d="M21 19a2 2 0 01-2 2h-1a2 2 0 01-2-2v-3a2 2 0 012-2h3v5zM3 19a2 2 0 002 2h1a2 2 0 002-2v-3a2 2 0 00-2-2H3v5z" />
+                </svg>
+              </div>
+              <h3>Headphone Spatial Audio</h3>
+              <p>
+                Single ON/OFF binaural DSP toggle with live mid-song switching and clean bypass when off. Tuned specifically for stereo headphones and earbuds.
+              </p>
+            </article>
+
+            <article class="feature-card reveal">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
+                  <path d="M8 9h8M8 13h5" />
+                </svg>
+              </div>
+              <h3>Synced Lyrics &amp; Translation</h3>
+              <p>
+                Smooth word and letter-synced lyrics with tap-to-seek, inline translation, and romanization right inside the full-screen player.
+              </p>
+            </article>
+
+            <article class="feature-card reveal">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
+                </svg>
+              </div>
+              <h3>Queue &amp; Discovery</h3>
+              <p>
+                Drag-to-reorder queue, swipe-to-remove, radio continuation, instant search across songs/albums/artists, and an on-device recommendation engine.
+              </p>
+            </article>
+
+            <article class="feature-card reveal">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9 18V5l12-2v13" />
+                  <circle cx="6" cy="18" r="3" />
+                  <circle cx="18" cy="16" r="3" />
+                </svg>
+              </div>
+              <h3>Playlists &amp; Library</h3>
+              <p>
+                Create, rename, delete, and reorder playlists with smart related-song suggestions, favorite songs, albums, artists, and listening history.
+              </p>
+            </article>
+
+            <article class="feature-card reveal">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 20V10M18 20V4M6 20v-4" />
+                </svg>
+              </div>
+              <h3>Your Replay</h3>
+              <p>
+                Dedicated local listening insights featuring circular completion, daily rhythm, artist share, and mood spectrum charts from your history.
+              </p>
+            </article>
+
+            <article class="feature-card reveal">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 3v12m0 0l-4-4m4 4l4-4" />
+                  <rect x="4" y="17" width="16" height="4" rx="1.5" />
+                </svg>
+              </div>
+              <h3>Built-In GitHub Updater</h3>
+              <p>
+                Check for new stable releases from <strong>Settings → About → Updates</strong> with live progress, SHA-256 verification, and in-place upgrades.
+              </p>
+            </article>
+
+            <article class="feature-card feature-card-wide reveal">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v5l3 2" />
+                </svg>
+              </div>
+              <h3>Instant Launch &amp; Everyday Controls</h3>
+              <p>
+                Persisted Home snapshot paints immediately on launch and refreshes silently. Includes variable speed (0.75×–1.5×), sleep timer, volume normalization, Wi-Fi-only streaming, optional music video mode, AMOLED dark and clean light modes, and live audio/cache diagnostics.
+              </p>
+            </article>
+          </div>
+
+          <div class="stack-strip reveal" aria-label="Core technologies">
+            <span class="stack-label">Built with</span>
+            <ul class="stack-list">
+              <li>Kotlin</li>
+              <li>Jetpack Compose</li>
+              <li>Media3 / ExoPlayer</li>
+              <li>Opus &amp; AAC</li>
+              <li>Room</li>
+              <li>Coil 3</li>
+              <li>GPL-3.0</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screenshots Section -->
+      <section class="section section-alt" id="screenshots">
+        <div class="container">
+          <div class="section-header-row reveal">
+            <div>
+              <p class="eyebrow">Real app previews</p>
+              <h2 class="section-title">Designed for every moment of listening.</h2>
+            </div>
+            <div class="carousel-controls" aria-label="Screenshot carousel controls">
+              <button type="button" class="circle-btn" id="scroll-prev" aria-label="Previous screenshots">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M15 18l-6-6 6-6" />
+                </svg>
+              </button>
+              <button type="button" class="circle-btn" id="scroll-next" aria-label="Next screenshots">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M9 18l6-6-6-6" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="screenshots-track" id="screenshots-track" role="region" aria-label="Saturn app screenshots">
+            <!-- Populated cleanly from src/screenshots.js -->
+          </div>
+        </div>
+      </section>
+
+      <!-- Changelog / What's New Section -->
+      <section class="section" id="changelog">
+        <div class="container container-narrow">
+          <div class="section-header reveal">
+            <p class="eyebrow">What’s New</p>
+            <h2 class="section-title">Changelog</h2>
+            <p class="section-subtitle">
+              Pulled live from stable releases on <code>mayurdocs/Saturn</code>.
+            </p>
+          </div>
+
+          <div class="changelog-notice" id="changelog-notice" hidden role="status">
+            <span id="changelog-notice-text"></span>
+            <button type="button" class="text-btn" id="retry-releases-btn">Retry</button>
+          </div>
+
+          <div id="changelog-container" aria-live="polite">
+            <div class="changelog-skeleton" aria-label="Loading release notes">
+              <div class="skeleton-bar skeleton-title"></div>
+              <div class="skeleton-bar skeleton-meta"></div>
+              <div class="skeleton-bar skeleton-line"></div>
+              <div class="skeleton-bar skeleton-line"></div>
+              <div class="skeleton-bar skeleton-line-short"></div>
+            </div>
+          </div>
+
+          <div class="changelog-footer reveal">
+            <a
+              href="https://github.com/mayurdocs/Saturn/releases"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn-secondary"
+            >
+              View All Releases on GitHub
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M5 11L11 5M6 5h5v5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Download, Requirements & Install Section -->
+      <section class="section section-alt" id="install">
+        <div class="container">
+          <div class="section-header reveal">
+            <p class="eyebrow">Get Saturn</p>
+            <h2 class="section-title">Download &amp; install in minutes.</h2>
+            <p class="section-subtitle">
+              Always fetches the latest stable, non-prerelease universal APK straight from GitHub Releases.
+            </p>
+          </div>
+
+          <div class="install-layout">
+            <!-- Primary Download Card -->
+            <div class="download-card reveal">
+              <div class="download-card-top">
+                <img
+                  src="/images/saturn-logo.webp"
+                  alt=""
+                  width="56"
+                  height="56"
+                  class="download-card-icon"
+                />
+                <div>
+                  <h3 class="download-card-title">Saturn for Android</h3>
+                  <p class="download-card-sub">
+                    <span data-meta-version>v1.0.0</span> · Universal APK
+                  </p>
+                </div>
+              </div>
+
+              <dl class="spec-table">
+                <div class="spec-row">
+                  <dt>Version</dt>
+                  <dd data-meta-version>v1.0.0</dd>
+                </div>
+                <div class="spec-row">
+                  <dt>Release Date</dt>
+                  <dd data-meta-date>—</dd>
+                </div>
+                <div class="spec-row">
+                  <dt>File Size</dt>
+                  <dd data-meta-size>—</dd>
+                </div>
+                <div class="spec-row">
+                  <dt>Asset</dt>
+                  <dd data-meta-asset-name class="mono-sm">Saturn-v1.0.0-universal.apk</dd>
+                </div>
+                <div class="spec-row">
+                  <dt>Package ID</dt>
+                  <dd class="mono-sm">com.music.saturn</dd>
+                </div>
+                <div class="spec-row">
+                  <dt>Minimum OS</dt>
+                  <dd>Android 8.0 (API 26)</dd>
+                </div>
+                <div class="spec-row">
+                  <dt>License</dt>
+                  <dd>GPL-3.0-only</dd>
+                </div>
+              </dl>
+
+              <div class="download-card-actions">
+                <a
+                  href="https://github.com/mayurdocs/Saturn/releases/download/v1.0.0/Saturn-v1.0.0-universal.apk"
+                  class="btn btn-primary btn-lg btn-block"
+                  data-download-link
+                >
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M12 3v12m0 0l-5-5m5 5l5-5M4 19h16" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                  <span data-download-label>Download SATURN</span>
+                </a>
+
+                <div class="download-secondary-row">
+                  <a
+                    href="https://github.com/mayurdocs/Saturn/releases/download/v1.0.0/SHA256SUMS.txt"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="btn btn-secondary btn-sm"
+                    data-checksum-link
+                  >
+                    SHA-256 File
+                  </a>
+                  <a
+                    href="https://github.com/mayurdocs/Saturn/releases/tag/v1.0.0"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="btn btn-secondary btn-sm"
+                    data-release-page-link
+                  >
+                    GitHub Release
+                  </a>
+                </div>
+              </div>
+
+              <div class="verify-box">
+                <div class="verify-header">
+                  <span>Verify integrity (PowerShell)</span>
+                  <button type="button" class="copy-btn" id="copy-hash-cmd" aria-label="Copy verification command">
+                    Copy
+                  </button>
+                </div>
+                <code class="verify-cmd" id="verify-cmd">Get-FileHash -Algorithm SHA256 .\Saturn-v1.0.0-universal.apk</code>
+              </div>
+
+              <p class="source-status-note" id="source-status-note">
+                Checking GitHub Releases for the latest stable build…
+              </p>
+            </div>
+
+            <!-- Requirements & Steps -->
+            <div class="install-details">
+              <div class="steps-card reveal">
+                <h3>Installation Steps</h3>
+                <ol class="install-steps">
+                  <li>
+                    <span class="step-num" aria-hidden="true">1</span>
+                    <div>
+                      <strong>Download the Universal APK</strong>
+                      <p>Tap <em>Download SATURN</em> to fetch the latest stable APK directly from GitHub Releases.</p>
+                    </div>
+                  </li>
+                  <li>
+                    <span class="step-num" aria-hidden="true">2</span>
+                    <div>
+                      <strong>Verify SHA-256 (optional)</strong>
+                      <p>Compare the downloaded file hash against the attached <code>SHA256SUMS.txt</code> checksum file.</p>
+                    </div>
+                  </li>
+                  <li>
+                    <span class="step-num" aria-hidden="true">3</span>
+                    <div>
+                      <strong>Install on Android</strong>
+                      <p>Open the APK file. If prompted, allow <em>Install unknown apps</em> for your browser or file manager.</p>
+                    </div>
+                  </li>
+                  <li>
+                    <span class="step-num" aria-hidden="true">4</span>
+                    <div>
+                      <strong>Stay updated in-app</strong>
+                      <p>Future releases share the same <code>com.music.saturn</code> ID and signing key, so updates install cleanly from <strong>Settings → About → Updates</strong> without losing your library or playlists.</p>
+                    </div>
+                  </li>
+                </ol>
+              </div>
+
+              <div class="requirements-card reveal">
+                <h3>Requirements &amp; Notes</h3>
+                <ul class="req-list">
+                  <li>Android <strong>8.0 (Oreo, API 26)</strong> or newer.</li>
+                  <li>Universal APK — compatible across supported Android device architectures.</li>
+                  <li>Active internet connection required for streaming and lyrics resolution.</li>
+                  <li>Configurable audio cache: <strong>250 MB / 500 MB / 1 GB / 2 GB</strong> LRU.</li>
+                  <li>Headphone Spatial Audio is a custom stereo-to-binaural DSP enhancement, not Dolby Atmos.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div class="footer-brand">
+            <a href="#top" class="brand">
+              <img
+                src="/images/saturn-mark-white.png"
+                alt=""
+                width="26"
+                height="26"
+                class="brand-mark"
+              />
+              <span class="brand-name">Saturn</span>
+            </a>
+            <p class="footer-tagline">
+              Music, refined for speed, clarity, and pure immersion.
+            </p>
+            <p class="footer-credit">
+              Designed &amp; developed by
+              <a href="https://github.com/mayurdocs" target="_blank" rel="noopener noreferrer">Mayur Mahajan</a>
+              ·
+              <a href="https://www.instagram.com/mxyur_exe/" target="_blank" rel="noopener noreferrer">Instagram</a>
+            </p>
+          </div>
+
+          <div class="footer-col">
+            <h4>Product</h4>
+            <ul>
+              <li><a href="#features">Features</a></li>
+              <li><a href="#screenshots">Screenshots</a></li>
+              <li><a href="#changelog">Changelog</a></li>
+              <li><a href="#install">Requirements &amp; Install</a></li>
+            </ul>
+          </div>
+
+          <div class="footer-col">
+            <h4>GitHub</h4>
+            <ul>
+              <li><a href="https://github.com/mayurdocs/Saturn" target="_blank" rel="noopener noreferrer">Repository</a></li>
+              <li><a href="https://github.com/mayurdocs/Saturn/releases" target="_blank" rel="noopener noreferrer">All Releases</a></li>
+              <li>
+                <a
+                  href="https://github.com/mayurdocs/Saturn/releases/tag/v1.0.0"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-release-page-link
+                >
+                  Latest Release
+                </a>
+              </li>
+              <li><a href="https://github.com/mayurdocs/Saturn/tree/main" target="_blank" rel="noopener noreferrer">Source Code</a></li>
+            </ul>
+          </div>
+
+          <div class="footer-col">
+            <h4>Legal</h4>
+            <ul>
+              <li><a href="https://github.com/mayurdocs/Saturn/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">GPL-3.0 License</a></li>
+              <li><a href="https://github.com/mayurdocs/Saturn/blob/main/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener noreferrer">Third-Party Notices</a></li>
+              <li><a href="https://github.com/mayurdocs/Saturn/issues" target="_blank" rel="noopener noreferrer">Report an Issue</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="footer-bottom">
+          <p>© <span id="year">2026</span> Saturn · Licensed under GPL-3.0-only.</p>
+          <p class="footer-disclaimer">
+            Independent open-source project. Not affiliated with, endorsed by, or sponsored by Apple, Google, or YouTube.
+          </p>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Screenshot Lightbox -->
+    <div
+      class="lightbox"
+      id="lightbox"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="lightbox-title"
+      hidden
+    >
+      <div class="lightbox-backdrop" data-close-lightbox></div>
+      <div class="lightbox-panel">
+        <button type="button" class="circle-btn lightbox-close" data-close-lightbox aria-label="Close preview">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
+
+        <button type="button" class="circle-btn lightbox-nav lightbox-prev" id="lightbox-prev" aria-label="Previous screenshot">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 18l-6-6 6-6" />
+          </svg>
+        </button>
+
+        <figure class="lightbox-figure">
+          <img id="lightbox-img" src="" alt="" />
+          <figcaption>
+            <h3 id="lightbox-title"></h3>
+            <p id="lightbox-caption"></p>
+            <span id="lightbox-counter" class="lightbox-counter"></span>
+          </figcaption>
+        </figure>
+
+        <button type="button" class="circle-btn lightbox-nav lightbox-next" id="lightbox-next" aria-label="Next screenshot">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 18l6-6-6-6" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
