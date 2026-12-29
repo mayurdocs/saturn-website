@@ -289,7 +289,12 @@ export async function fetchStableReleases({ bypassCache = false } = {}) {
  * Strict XSS-safe inline Markdown renderer using DOM APIs (no innerHTML).
  * Supports **bold**, *italic*, `code`, and [label](https://...).
  */
-function appendInlineMarkdown(parent, text) {
+function appendInlineMarkdown(parent, text, depth = 0) {
+  if (depth > 4) {
+    parent.appendChild(document.createTextNode(text));
+    return;
+  }
+
   const tokenPattern = /(\*\*[^*]+\*\*|\*[^*\s][^*]*\*|`[^`]+`|\[[^\]]+\]\([^)]+\))/g;
   let lastIndex = 0;
   let match;
@@ -302,11 +307,11 @@ function appendInlineMarkdown(parent, text) {
     const token = match[0];
     if (token.startsWith('**') && token.endsWith('**')) {
       const strong = document.createElement('strong');
-      strong.textContent = token.slice(2, -2);
+      appendInlineMarkdown(strong, token.slice(2, -2), depth + 1);
       parent.appendChild(strong);
     } else if (token.startsWith('*') && token.endsWith('*')) {
       const em = document.createElement('em');
-      em.textContent = token.slice(1, -1);
+      appendInlineMarkdown(em, token.slice(1, -1), depth + 1);
       parent.appendChild(em);
     } else if (token.startsWith('`') && token.endsWith('`')) {
       const code = document.createElement('code');
@@ -319,7 +324,7 @@ function appendInlineMarkdown(parent, text) {
         a.href = linkMatch[2];
         a.target = '_blank';
         a.rel = 'noopener noreferrer';
-        a.textContent = linkMatch[1];
+        appendInlineMarkdown(a, linkMatch[1], depth + 1);
         parent.appendChild(a);
       } else {
         parent.appendChild(document.createTextNode(token));

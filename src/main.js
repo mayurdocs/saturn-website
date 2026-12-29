@@ -682,11 +682,22 @@ sidebarSearch?.addEventListener('focus', () => {
 });
 sidebarSearch?.addEventListener('input', () => {
   if (!sidebarResults) return;
+  if (document.activeElement !== sidebarSearch && !sidebarSearch.value.trim()) {
+    sidebarResults.hidden = true;
+    return;
+  }
   renderSearchMatches(sidebarResults, sidebarSearch.value, () => {
     sidebarResults.hidden = true;
     sidebarSearch.blur();
   });
   sidebarResults.hidden = false;
+});
+sidebarSearch?.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && sidebarResults) {
+    e.stopPropagation();
+    sidebarResults.hidden = true;
+    sidebarSearch.blur();
+  }
 });
 document.addEventListener('click', (e) => {
   if (!sidebarSearch || !sidebarResults) return;
@@ -741,7 +752,10 @@ document.addEventListener('keydown', (e) => {
     else if (collectionModal && !collectionModal.hidden) closeCollectionModal();
     else if (searchModal && !searchModal.hidden) closeSearchModal();
     else if (menuToggle?.getAttribute('aria-expanded') === 'true') setDrawerOpen(false);
-    else if (sidebarResults && !sidebarResults.hidden) sidebarResults.hidden = true;
+    else if (sidebarResults && !sidebarResults.hidden) {
+      sidebarResults.hidden = true;
+      sidebarSearch?.blur();
+    }
   }
 
   if (lightbox && !lightbox.hidden) {
