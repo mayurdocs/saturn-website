@@ -2,73 +2,41 @@ export const REPO_OWNER = 'mayurdocs';
 export const REPO_NAME = 'Saturn';
 export const REPO_URL = `https://github.com/${REPO_OWNER}/${REPO_NAME}`;
 export const RELEASES_PAGE_URL = `${REPO_URL}/releases`;
+export const LATEST_RELEASE_PAGE_URL = `${RELEASES_PAGE_URL}/latest`;
 export const RELEASES_API_URL = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/releases?per_page=20`;
+export const LATEST_RELEASE_API_URL = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/releases/latest`;
 export const ALLOWED_DOWNLOAD_ORIGIN = 'https://github.com/mayurdocs/Saturn/';
 
-const CACHE_KEY = 'saturn_releases_cache_v1';
+const CACHE_KEY = 'saturn_releases_cache_v2';
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 const FETCH_TIMEOUT_MS = 8500;
 
+/**
+ * Safe offline fallback when the GitHub API is unreachable or rate-limited.
+ * Uses the evergreen /releases/latest redirect so links never point to a stale APK.
+ */
 export const FALLBACK_RELEASE = Object.freeze({
   id: 0,
-  tag_name: 'v1.0.0',
-  name: 'SATURN v1.0.0 — Stable Release',
+  tag_name: 'Latest',
+  name: 'SATURN — Latest Stable Release',
   draft: false,
   prerelease: false,
-  published_at: '2026-12-26T11:04:56Z',
-  html_url: 'https://github.com/mayurdocs/Saturn/releases/tag/v1.0.0',
-  assets: [
-    {
-      name: 'Saturn-v1.0.0-universal.apk',
-      size: 14589577,
-      browser_download_url:
-        'https://github.com/mayurdocs/Saturn/releases/download/v1.0.0/Saturn-v1.0.0-universal.apk',
-    },
-    {
-      name: 'Saturn-v1.0.0-universal.apk.sha256',
-      size: 94,
-      browser_download_url:
-        'https://github.com/mayurdocs/Saturn/releases/download/v1.0.0/Saturn-v1.0.0-universal.apk.sha256',
-    },
-    {
-      name: 'SHA256SUMS.txt',
-      size: 94,
-      browser_download_url:
-        'https://github.com/mayurdocs/Saturn/releases/download/v1.0.0/SHA256SUMS.txt',
-    },
-  ],
-  body: `# Saturn v1.0.0
+  published_at: '',
+  html_url: LATEST_RELEASE_PAGE_URL,
+  assets: [],
+  body: `Unable to load live release notes from GitHub right now.
 
-Welcome to the first official stable release of **Saturn** — a minimal, fast, Apple Music–inspired music streaming app for Android.
+## Download Latest Stable Build
+- Open the [latest stable release on GitHub](${LATEST_RELEASE_PAGE_URL}) to download the newest universal APK and matching \`SHA256SUMS.txt\` checksum file.
+- Every stable release uses the same \`com.music.saturn\` package ID and signing certificate for seamless in-place upgrades.
 
-## Highlights
-- **Fast Adaptive Streaming & Deep Buffering:** Media3/ExoPlayer engine with Opus/AAC selection, \`1 MB\` ranged chunk caching, retry backoff, and smart preloading.
-- **Zero-Restart Crossfade & Gapless Playback:** Equal-power dual-deck crossfade (\`Off / 2s / 4s / 6s / 8s / 10s\`) with synced artwork crossfade — works on natural song endings and manual **Next** taps.
-- **Headphone Spatial Audio:** Single ON/OFF binaural DSP toggle with live mid-song switching and clean bypass when OFF.
-- **Synced Lyrics & Translation:** Smooth word/letter-synced animations with inline translation and romanization.
-- **Instant Home Launch:** Persisted local Home snapshot paints immediately on launch and refreshes silently in the background.
-- **Playlists, Search Categories & Your Replay:** Create/edit playlists with smart related-song suggestions, browse gradient category pages, and explore listening insights in the dedicated Replay activity.
-- **Built-In GitHub Releases Updater:** Check, download, SHA-256 verify, and install future stable updates safely from **Settings → About → Updates**.
+## Built-In Updates
+- Once installed, open **Settings → About → Updates** inside Saturn to check, verify SHA-256 checksums, and install future stable releases directly.
 
-## Installation
-1. Download \`Saturn-v1.0.0-universal.apk\` from the release assets below.
-2. Verify its SHA-256 checksum against \`SHA256SUMS.txt\`.
-3. Install the APK on any device running **Android 8.0 (API 26)** or newer.
-
-> Future updates use the same \`applicationId\` (\`com.music.saturn\`) and release signing key so upgrades install smoothly in place without losing your library, playlists, or settings.
-
-## Integrity Verification
-\`\`\`powershell
-Get-FileHash -Algorithm SHA256 .\\Saturn-v1.0.0-universal.apk
-\`\`\`
-Compare the output against the attached \`SHA256SUMS.txt\` file.
-
-## Notes & Compatibility
+## Compatibility
 - **Minimum Android:** Android 8.0 (API \`26\`)
 - **Application ID:** \`com.music.saturn\`
-- **Version:** \`1.0.0\` (\`versionCode 1\`)
-- Spatial Audio is tuned for stereo headphones/earbuds and is not Dolby Atmos.
-- Licensed under **GNU General Public License v3.0 (\`GPL-3.0-only\`)** — see \`LICENSE\` and \`THIRD_PARTY_NOTICES.md\` for full license terms and upstream attributions (\`BitChord\`, \`InnerTubeX\`, \`NewPipeExtractor\`).`,
+- **License:** GNU General Public License v3.0 (\`GPL-3.0-only\`)`,
 });
 
 function isSafeRepoUrl(url) {
@@ -180,10 +148,10 @@ export function selectChecksumAsset(assets, apkAsset) {
 export function normalizeRelease(raw) {
   const apkAsset = selectUniversalApk(raw.assets);
   const checksumAsset = selectChecksumAsset(raw.assets, apkAsset);
-  const releaseUrl = isSafeRepoUrl(raw.html_url) ? raw.html_url : RELEASES_PAGE_URL;
+  const releaseUrl = isSafeRepoUrl(raw.html_url) ? raw.html_url : LATEST_RELEASE_PAGE_URL;
 
   return {
-    tagName: raw.tag_name || 'v1.0.0',
+    tagName: raw.tag_name || 'Latest',
     title: raw.name || raw.tag_name || 'Saturn Release',
     publishedAt: raw.published_at || '',
     formattedDate: formatReleaseDate(raw.published_at),
@@ -228,9 +196,30 @@ function writeCache(releases) {
   }
 }
 
+async function fetchJsonWithTimeout(url) {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  try {
+    const response = await fetch(url, {
+      headers: { Accept: 'application/vnd.github+json' },
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      const reason =
+        response.status === 403 || response.status === 429
+          ? 'GitHub API rate limit reached'
+          : `GitHub API returned ${response.status}`;
+      throw new Error(reason);
+    }
+    return await response.json();
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
 /**
  * Fetches stable, non-draft, non-prerelease GitHub Releases from mayurdocs/Saturn.
- * Always resolves (never throws) with either live data or the official v1.0.0 fallback.
+ * Always resolves (never throws) with either live data or a safe /releases/latest fallback.
  */
 export async function fetchStableReleases({ bypassCache = false } = {}) {
   if (!bypassCache) {
@@ -248,24 +237,8 @@ export async function fetchStableReleases({ bypassCache = false } = {}) {
     }
   }
 
-  const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-
   try {
-    const response = await fetch(RELEASES_API_URL, {
-      headers: { Accept: 'application/vnd.github+json' },
-      signal: controller.signal,
-    });
-
-    if (!response.ok) {
-      const reason =
-        response.status === 403 || response.status === 429
-          ? 'GitHub API rate limit reached'
-          : `GitHub API returned ${response.status}`;
-      throw new Error(reason);
-    }
-
-    const payload = await response.json();
+    const payload = await fetchJsonWithTimeout(RELEASES_API_URL);
     if (!Array.isArray(payload)) {
       throw new Error('Unexpected response from GitHub API');
     }
@@ -275,28 +248,23 @@ export async function fetchStableReleases({ bypassCache = false } = {}) {
       .sort(compareReleases);
 
     if (stable.length === 0) {
-      throw new Error('No stable releases found');
+      // Secondary check against /releases/latest
+      const single = await fetchJsonWithTimeout(LATEST_RELEASE_API_URL);
+      if (single && !single.draft && !single.prerelease) {
+        stable.push(single);
+      } else {
+        throw new Error('No stable releases found');
+      }
     }
 
     writeCache(stable);
     const normalized = stable.map(normalizeRelease);
-    const latestWithApk = normalized.find((r) => r.apkAsset) || null;
-
-    if (!latestWithApk) {
-      const fallback = normalizeRelease(FALLBACK_RELEASE);
-      return {
-        source: 'fallback',
-        cached: false,
-        error: 'Latest release is missing an APK asset. Falling back to v1.0.0.',
-        latest: fallback,
-        all: normalized.length ? normalized : [fallback],
-      };
-    }
+    const latestWithApk = normalized.find((r) => r.apkAsset) || normalized[0];
 
     return {
       source: 'live',
       cached: false,
-      error: null,
+      error: latestWithApk.apkAsset ? null : 'Latest release is missing a direct APK asset.',
       latest: latestWithApk,
       all: normalized,
     };
@@ -314,17 +282,15 @@ export async function fetchStableReleases({ bypassCache = false } = {}) {
       latest: fallback,
       all: [fallback],
     };
-  } finally {
-    window.clearTimeout(timer);
   }
 }
 
 /**
  * Strict XSS-safe inline Markdown renderer using DOM APIs (no innerHTML).
- * Supports **bold**, `code`, and [label](https://...).
+ * Supports **bold**, *italic*, `code`, and [label](https://...).
  */
 function appendInlineMarkdown(parent, text) {
-  const tokenPattern = /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)]+\))/g;
+  const tokenPattern = /(\*\*[^*]+\*\*|\*[^*\s][^*]*\*|`[^`]+`|\[[^\]]+\]\([^)]+\))/g;
   let lastIndex = 0;
   let match;
 
@@ -338,6 +304,10 @@ function appendInlineMarkdown(parent, text) {
       const strong = document.createElement('strong');
       strong.textContent = token.slice(2, -2);
       parent.appendChild(strong);
+    } else if (token.startsWith('*') && token.endsWith('*')) {
+      const em = document.createElement('em');
+      em.textContent = token.slice(1, -1);
+      parent.appendChild(em);
     } else if (token.startsWith('`') && token.endsWith('`')) {
       const code = document.createElement('code');
       code.textContent = token.slice(1, -1);
@@ -381,8 +351,7 @@ export function renderReleaseMarkdown(markdown) {
   let i = 0;
 
   while (i < lines.length) {
-    const line = lines[i];
-    const trimmed = line.trim();
+    const trimmed = lines[i].trim();
 
     if (!trimmed) {
       i += 1;
@@ -397,7 +366,7 @@ export function renderReleaseMarkdown(markdown) {
         codeLines.push(lines[i]);
         i += 1;
       }
-      i += 1; // skip closing fence
+      i += 1;
       const pre = document.createElement('pre');
       pre.className = 'md-code-block';
       const code = document.createElement('code');
@@ -407,7 +376,7 @@ export function renderReleaseMarkdown(markdown) {
       continue;
     }
 
-    // Headings (skip redundant H1 title since card header already shows it)
+    // Headings
     const headingMatch = trimmed.match(/^(#{1,4})\s+(.*)$/);
     if (headingMatch) {
       const level = headingMatch[1].length;
