@@ -159,6 +159,12 @@
                 </svg>
                 <span>Changelog</span>
               </a>
+              <a href="#stats" class="sidebar-link" data-nav-link="stats">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M18 20V10M12 20V4M6 20v-6" />
+                </svg>
+                <span>Stats</span>
+              </a>
               <a href="#download" class="sidebar-link" data-nav-link="download">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 19h16" />
@@ -232,6 +238,7 @@
             <a href="#features">Features</a>
             <a href="#screenshots">Screens</a>
             <a href="#changelog">Changelog</a>
+            <a href="#stats">Stats</a>
           </nav>
 
           <div class="mobile-header-actions">
@@ -270,6 +277,7 @@
             <a href="#features">Features</a>
             <a href="#screenshots">Screenshots</a>
             <a href="#changelog">Changelog</a>
+            <a href="#stats">Download Stats</a>
             <a href="#download">Download &amp; Install</a>
             <a href="https://github.com/mayurdocs/Saturn" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
             <a href="https://github.com/mayurdocs/Saturn/releases" target="_blank" rel="noopener noreferrer">All Releases</a>
@@ -590,6 +598,107 @@
           </div>
         </section>
 
+        <!-- PUBLIC LIVE DOWNLOAD STATISTICS -->
+        <section class="content-section section-ruled" id="stats" data-section="stats">
+          <div class="section-head reveal">
+            <div>
+              <p class="eyebrow">Live Telemetry</p>
+              <h2 class="section-heading">Download Statistics</h2>
+              <p class="section-desc">
+                Public APK download counts fetched directly from GitHub Releases for <code>mayurdocs/Saturn</code>.
+              </p>
+            </div>
+            <a
+              href="https://github.com/mayurdocs/Saturn/releases"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="section-link"
+            >
+              Verify on GitHub
+              <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                <path d="M5 11L11 5M6 5h5v5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </a>
+          </div>
+
+          <div class="stats-notice" id="stats-notice" hidden role="status">
+            <span id="stats-notice-text"></span>
+            <button type="button" class="text-btn" id="stats-retry-btn">Retry</button>
+          </div>
+
+          <div class="stats-card reveal" id="stats-card">
+            <div class="stats-hero">
+              <div class="stats-total-block">
+                <div class="stats-label-row">
+                  <span class="stats-kicker">Total GitHub APK Downloads</span>
+                  <span class="stats-source-chip" id="stats-source-chip">
+                    <span class="status-dot loading" data-stats-dot aria-hidden="true"></span>
+                    <span id="stats-source-label">Syncing</span>
+                  </span>
+                </div>
+                <p class="stats-total-value" id="stats-total-value" aria-live="polite">—</p>
+                <p class="stats-metric-note">
+                  Counts total APK asset downloads from GitHub Releases — not unique installs or active devices.
+                </p>
+              </div>
+
+              <div class="stats-side">
+                <dl class="stats-meta-grid">
+                  <div class="stats-meta-cell">
+                    <dt>Releases</dt>
+                    <dd id="stats-release-count">—</dd>
+                  </div>
+                  <div class="stats-meta-cell">
+                    <dt>Latest</dt>
+                    <dd id="stats-latest-tag">—</dd>
+                  </div>
+                  <div class="stats-meta-cell stats-meta-cell-full">
+                    <dt>Last Updated</dt>
+                    <dd id="stats-last-updated" title="">Checking…</dd>
+                  </div>
+                </dl>
+
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm stats-refresh-btn"
+                  id="stats-refresh-btn"
+                  aria-label="Refresh GitHub download statistics"
+                >
+                  <svg class="stats-refresh-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 12a9 9 0 11-2.64-6.36" />
+                    <path d="M21 3v6h-6" />
+                  </svg>
+                  <span id="stats-refresh-label">Refresh</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="stats-divider" aria-hidden="true"></div>
+
+            <div class="stats-breakdown-head" aria-hidden="true">
+              <span>Release</span>
+              <span>Published</span>
+              <span>APK Size</span>
+              <span>Share</span>
+              <span class="stats-col-right">Downloads</span>
+            </div>
+
+            <div class="stats-list" id="stats-list" aria-live="polite">
+              <div class="stats-skeleton" aria-label="Loading version download counts">
+                <div class="stats-skeleton-row"><div class="skeleton-bar"></div></div>
+                <div class="stats-skeleton-row"><div class="skeleton-bar"></div></div>
+                <div class="stats-skeleton-row"><div class="skeleton-bar"></div></div>
+                <div class="stats-skeleton-row"><div class="skeleton-bar"></div></div>
+              </div>
+            </div>
+
+            <div class="stats-footer">
+              <span>Live data from public GitHub Releases API (<code>download_count</code>) · Future releases appear automatically.</span>
+              <span>Cached locally for 10 min · Auto-refreshes while open.</span>
+            </div>
+          </div>
+        </section>
+
         <!-- DOWNLOAD & INSTALLATION -->
         <section class="content-section section-ruled" id="download" data-section="download">
           <div class="section-head reveal">
@@ -781,6 +890,7 @@
               <ul>
                 <li><a href="#screenshots">Screenshots</a></li>
                 <li><a href="#changelog">Changelog</a></li>
+                <li><a href="#stats">Download Stats</a></li>
                 <li><a href="#download">Download APK</a></li>
                 <li>
                   <a href="https://github.com/mayurdocs/Saturn/releases/latest" target="_blank" rel="noopener noreferrer" data-release-page-link>

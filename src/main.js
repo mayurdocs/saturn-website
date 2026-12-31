@@ -1,6 +1,11 @@
 import {
+  CACHE_TTL_MS,
   fetchStableReleases,
+  formatExactTimestamp,
+  formatRelativeTime,
   LATEST_RELEASE_PAGE_URL,
+  MANUAL_REFRESH_COOLDOWN_MS,
+  RELEASES_PAGE_URL,
   renderReleaseMarkdown,
 } from './releases.js';
 import { SCREENSHOTS, SCREENSHOT_FILTERS } from './screenshots.js';
@@ -995,22 +1000,363 @@ function applyLatestRelease(result) {
     if (source === 'fallback') {
       noticeText.textContent = `Live release notes unavailable (${error}).`;
       notice.hidden = false;
+    } else if (result.stale && error) {
+      noticeText.textContent = `Showing cached release notes (${error}).`;
+      notice.hidden = false;
     } else {
       notice.hidden = true;
     }
   }
 
   renderChangelog(all, latest.tagName);
+  renderDownloadStats(result);
 }
 
-async function loadReleases({ bypassCache = false } = {}) {
+// =========================================================================
+// Public Live Download Statistics (#stats)
+// =========================================================================
+let lastFetchedAtMs = null;
+let lastRenderedTotal = null;
+let lastManualRefreshMs = 0;
+let refreshCooldownTimer = null;
+let isRefreshingStats = false;
+
+const statsTotalEl = document.getElementById('stats-total-value');
+const statsReleaseCountEl = document.getElementById('stats-release-count');
+const statsLatestTagEl = document.getElementById('stats-latest-tag');
+const statsLastUpdatedEl = document.getElementById('stats-last-updated');
+const statsSourceLabelEl = document.getElementById('stats-source-label');
+const statsListEl = document.getElementById('stats-list');
+const statsNoticeEl = document.getElementById('stats-notice');
+const statsNoticeTextEl = document.getElementById('stats-notice-text');
+const statsRefreshBtn = document.getElementById('stats-refresh-btn');
+const statsRefreshLabel = document.getElementById('stats-refresh-label');
+
+function setStatsDot(state) {
+  document.querySelectorAll('[data-stats-dot]').forEach((dot) => {
+    dot.classList.remove('loading', 'live', 'fallback');
+    dot.classList.add(state);
+  });
+}
+
+function updateStatsTimestampLabel() {
+  if (!statsLastUpdatedEl) return;
+  if (!lastFetchedAtMs) {
+    statsLastUpdatedEl.textContent = 'Unavailable';
+    statsLastUpdatedEl.removeAttribute('title');
+    return;
+  }
+  const rel = formatRelativeTime(lastFetchedAtMs);
+  const exact = formatExactTimestamp(lastFetchedAtMs);
+  statsLastUpdatedEl.textContent = exact ? `${rel} · ${exact}` : rel;
+  if (exact) statsLastUpdatedEl.title = `Updated ${new Date(lastFetchedAtMs).toLocaleString()}`;
+}
+
+function animateTotalCount(target) {
+  if (!statsTotalEl || !Number.isFinite(target)) return;
+  const formatted = new Intl.NumberFormat('en-US').format(target);
+  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (reducedMotion || lastRenderedTotal === target) {
+    statsTotalEl.textContent = formatted;
+    lastRenderedTotal = target;
+    return;
+  }
+
+  const startVal = Number.isFinite(lastRenderedTotal) ? lastRenderedTotal : 0;
+  const startTime = performance.now();
+  const duration = 680;
+
+  const step = (now) => {
+    const progress = Math.min(1, (now - startTime) / duration);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    const current = Math.round(startVal + (target - startVal) * eased);
+    statsTotalEl.textContent = new Intl.NumberFormat('en-US').format(current);
+    if (progress < 1) {
+      window.requestAnimationFrame(step);
+    } else {
+      statsTotalEl.textContent = formatted;
+      lastRenderedTotal = target;
+    }
+  };
+  window.requestAnimationFrame(step);
+}
+
+function createExternalArrowIcon() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 16 16');
+  svg.setAttribute('width', '13');
+  svg.setAttribute('height', '13');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '1.8');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+  const p = document.createElementNS(ns, 'path');
+  p.setAttribute('d', 'M5 11L11 5M6 5h5v5');
+  svg.appendChild(p);
+  return svg;
+}
+
+function renderStatsUnavailable(errorMessage) {
+  setStatsDot('fallback');
+  if (statsSourceLabelEl) statsSourceLabelEl.textContent = 'Unavailable';
+  if (statsTotalEl) {
+    statsTotalEl.textContent = '—';
+    lastRenderedTotal = null;
+  }
+  if (statsReleaseCountEl) statsReleaseCountEl.textContent = '—';
+  if (statsLatestTagEl) statsLatestTagEl.textContent = '—';
+  lastFetchedAtMs = null;
+  updateStatsTimestampLabel();
+
+  if (statsNoticeEl && statsNoticeTextEl) {
+    statsNoticeTextEl.textContent = `Could not load live GitHub download counts (${errorMessage || 'API unavailable'}).`;
+    statsNoticeEl.hidden = false;
+  }
+
+  if (!statsListEl) return;
+  statsListEl.textContent = '';
+
+  const empty = document.createElement('div');
+  empty.className = 'stats-empty';
+
+  const title = document.createElement('p');
+  title.className = 'stats-empty-title';
+  title.textContent = 'Live download counts are temporarily unavailable.';
+
+  const sub = document.createElement('p');
+  sub.className = 'stats-empty-sub';
+  sub.textContent =
+    'No numbers are shown rather than displaying estimates. You can retry or verify release assets directly on GitHub.';
+
+  const link = document.createElement('a');
+  link.className = 'btn btn-secondary btn-xs';
+  link.href = RELEASES_PAGE_URL;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  link.textContent = 'Open GitHub Releases';
+
+  empty.append(title, sub, link);
+  statsListEl.appendChild(empty);
+}
+
+function renderDownloadStats(result) {
+  const { stats, source, stale, cached, fetchedAt, error } = result;
+  if (source !== 'live' || !stats || stats.versions.length === 0) {
+    renderStatsUnavailable(error);
+    return;
+  }
+
+  lastFetchedAtMs = fetchedAt || Date.now();
+  updateStatsTimestampLabel();
+
+  if (stale) {
+    setStatsDot('fallback');
+    if (statsSourceLabelEl) statsSourceLabelEl.textContent = 'Cached';
+    if (statsNoticeEl && statsNoticeTextEl) {
+      statsNoticeTextEl.textContent = `Showing last real GitHub snapshot (${error || 'refresh unavailable'}).`;
+      statsNoticeEl.hidden = false;
+    }
+  } else {
+    setStatsDot('live');
+    if (statsSourceLabelEl) statsSourceLabelEl.textContent = cached ? 'Live · Cached' : 'Live';
+    if (statsNoticeEl) statsNoticeEl.hidden = true;
+  }
+
+  animateTotalCount(stats.totalDownloads);
+  if (statsReleaseCountEl) statsReleaseCountEl.textContent = String(stats.releaseCount);
+  if (statsLatestTagEl) statsLatestTagEl.textContent = stats.latestTag || '—';
+
+  if (!statsListEl) return;
+  statsListEl.textContent = '';
+
+  const isCompact = window.innerWidth <= 767;
+  const frag = document.createDocumentFragment();
+  const barFills = [];
+
+  stats.versions.forEach((v) => {
+    const row = document.createElement('div');
+    row.className = 'stats-row';
+
+    // Version + pills
+    const verCell = document.createElement('div');
+    verCell.className = 'stats-version-cell';
+
+    const tag = document.createElement('span');
+    tag.className = 'stats-version-tag';
+    tag.textContent = v.tagName;
+    verCell.appendChild(tag);
+
+    if (v.isLatest) {
+      const badge = document.createElement('span');
+      badge.className = 'tag-badge';
+      badge.textContent = 'Latest';
+      verCell.appendChild(badge);
+    }
+    if (v.isPrerelease) {
+      const pre = document.createElement('span');
+      pre.className = 'tag-badge tag-badge-muted';
+      pre.textContent = 'Prerelease';
+      verCell.appendChild(pre);
+    }
+    if (v.apkCount > 1) {
+      const multi = document.createElement('span');
+      multi.className = 'tag-badge tag-badge-muted';
+      multi.textContent = `${v.apkCount} APKs`;
+      verCell.appendChild(multi);
+    }
+
+    // Date (on mobile also includes size cleanly)
+    const dateCell = document.createElement('div');
+    dateCell.className = 'stats-date-cell';
+    dateCell.textContent = isCompact
+      ? `${v.formattedDate} · ${v.formattedSize}`
+      : v.formattedDate;
+    dateCell.dataset.date = v.formattedDate;
+    dateCell.dataset.size = v.formattedSize;
+
+    // Size (desktop/tablet column)
+    const sizeCell = document.createElement('div');
+    sizeCell.className = 'stats-size-cell';
+    sizeCell.textContent = v.formattedSize;
+
+    // Share bar
+    const barCell = document.createElement('div');
+    barCell.className = 'stats-bar-cell';
+
+    const track = document.createElement('div');
+    track.className = 'stats-bar-track';
+    track.setAttribute('aria-hidden', 'true');
+
+    const fill = document.createElement('div');
+    fill.className = 'stats-bar-fill';
+    const pct = Math.max(0, Math.min(100, v.sharePercent));
+    barFills.push({ el: fill, pct });
+    track.appendChild(fill);
+
+    const pctLabel = document.createElement('span');
+    pctLabel.className = 'stats-bar-pct';
+    pctLabel.textContent = `${pct.toFixed(pct >= 10 || pct === 0 ? 0 : 1)}%`;
+
+    barCell.append(track, pctLabel);
+
+    // Count + external link
+    const countCell = document.createElement('div');
+    countCell.className = 'stats-count-cell';
+
+    const countVal = document.createElement('span');
+    countVal.className = 'stats-count-value';
+    countVal.textContent = new Intl.NumberFormat('en-US').format(v.downloadCount);
+
+    const link = document.createElement('a');
+    link.className = 'stats-count-link';
+    link.href = v.releaseUrl;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.setAttribute('aria-label', `View ${v.tagName} release on GitHub`);
+    link.title = `View ${v.tagName} on GitHub`;
+    link.appendChild(createExternalArrowIcon());
+
+    countCell.append(countVal, link);
+
+    row.append(verCell, dateCell, sizeCell, barCell, countCell);
+    frag.appendChild(row);
+  });
+
+  statsListEl.appendChild(frag);
+
+  // Trigger smooth width fill on next frame
+  window.requestAnimationFrame(() => {
+    barFills.forEach(({ el, pct }) => {
+      el.style.width = `${pct > 0 ? Math.max(2, pct) : 0}%`;
+    });
+  });
+}
+
+function syncMobileDateLabels() {
+  const isCompact = window.innerWidth <= 767;
+  document.querySelectorAll('.stats-date-cell[data-date]').forEach((el) => {
+    el.textContent = isCompact
+      ? `${el.dataset.date} · ${el.dataset.size}`
+      : el.dataset.date;
+  });
+}
+window.addEventListener('resize', syncMobileDateLabels, { passive: true });
+
+function startRefreshCooldown() {
+  if (!statsRefreshBtn || !statsRefreshLabel) return;
+  if (refreshCooldownTimer) window.clearInterval(refreshCooldownTimer);
+  const tick = () => {
+    const remaining = Math.ceil((lastManualRefreshMs + MANUAL_REFRESH_COOLDOWN_MS - Date.now()) / 1000);
+    if (remaining > 0) {
+      statsRefreshBtn.disabled = true;
+      statsRefreshLabel.textContent = `Wait ${remaining}s`;
+    } else {
+      statsRefreshBtn.disabled = false;
+      statsRefreshLabel.textContent = 'Refresh';
+      window.clearInterval(refreshCooldownTimer);
+      refreshCooldownTimer = null;
+    }
+  };
+  tick();
+  refreshCooldownTimer = window.setInterval(tick, 1000);
+}
+
+async function loadReleases({ bypassCache = false, userTriggered = false } = {}) {
+  if (isRefreshingStats) return;
+  isRefreshingStats = true;
   setStatusDot('loading');
-  const result = await fetchStableReleases({ bypassCache });
-  applyLatestRelease(result);
+  setStatsDot('loading');
+  if (statsRefreshBtn) {
+    statsRefreshBtn.classList.add('is-refreshing');
+    statsRefreshBtn.disabled = true;
+  }
+  if (statsRefreshLabel && userTriggered) {
+    statsRefreshLabel.textContent = 'Syncing…';
+  }
+  try {
+    const result = await fetchStableReleases({ bypassCache });
+    applyLatestRelease(result);
+  } finally {
+    isRefreshingStats = false;
+    statsRefreshBtn?.classList.remove('is-refreshing');
+    if (userTriggered) {
+      lastManualRefreshMs = Date.now();
+      startRefreshCooldown();
+    } else if (statsRefreshBtn && statsRefreshLabel && !refreshCooldownTimer) {
+      statsRefreshBtn.disabled = false;
+      statsRefreshLabel.textContent = 'Refresh';
+    }
+  }
 }
 
 document.getElementById('retry-releases-btn')?.addEventListener('click', () => {
-  loadReleases({ bypassCache: true });
+  loadReleases({ bypassCache: true, userTriggered: true });
+});
+
+document.getElementById('stats-retry-btn')?.addEventListener('click', () => {
+  loadReleases({ bypassCache: true, userTriggered: true });
+});
+
+statsRefreshBtn?.addEventListener('click', () => {
+  if (Date.now() - lastManualRefreshMs < MANUAL_REFRESH_COOLDOWN_MS) return;
+  loadReleases({ bypassCache: true, userTriggered: true });
+});
+
+// Keep "Last updated" relative label fresh & auto-refresh when stale
+window.setInterval(updateStatsTimestampLabel, 30 * 1000);
+window.setInterval(() => {
+  if (document.visibilityState === 'visible') {
+    loadReleases({ bypassCache: false });
+  }
+}, CACHE_TTL_MS);
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && lastFetchedAtMs && Date.now() - lastFetchedAtMs >= CACHE_TTL_MS) {
+    loadReleases({ bypassCache: false });
+  }
 });
 
 // =========================================================================

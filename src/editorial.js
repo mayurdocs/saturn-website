@@ -208,6 +208,7 @@ export const SEARCH_INDEX = [
   { type: 'Section', title: 'Features', subtitle: 'Streaming engine, crossfade, lyrics, spatial audio', target: '#features' },
   { type: 'Section', title: 'Screenshots', subtitle: 'Real Android app screens with fullscreen viewer', target: '#screenshots' },
   { type: 'Section', title: 'Changelog', subtitle: 'Live stable release notes from GitHub', target: '#changelog' },
+  { type: 'Section', title: 'Download Statistics', subtitle: 'Live GitHub APK download counts by version', target: '#stats' },
   { type: 'Section', title: 'Download & Install', subtitle: 'Universal APK, SHA-256 verification & guide', target: '#download' },
   ...FEATURES.map((f) => ({
     type: 'Feature',

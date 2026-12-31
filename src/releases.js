@@ -3,13 +3,15 @@ export const REPO_NAME = 'Saturn';
 export const REPO_URL = `https://github.com/${REPO_OWNER}/${REPO_NAME}`;
 export const RELEASES_PAGE_URL = `${REPO_URL}/releases`;
 export const LATEST_RELEASE_PAGE_URL = `${RELEASES_PAGE_URL}/latest`;
-export const RELEASES_API_URL = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/releases?per_page=20`;
+export const RELEASES_API_URL = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/releases?per_page=100`;
 export const LATEST_RELEASE_API_URL = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/releases/latest`;
 export const ALLOWED_DOWNLOAD_ORIGIN = 'https://github.com/mayurdocs/Saturn/';
 
-const CACHE_KEY = 'saturn_releases_cache_v2';
-const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+const CACHE_KEY = 'saturn_releases_cache_v3';
+export const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes
+export const MANUAL_REFRESH_COOLDOWN_MS = 15 * 1000; // 15 seconds
 const FETCH_TIMEOUT_MS = 8500;
+const MAX_RELEASE_PAGES = 10;
 
 /**
  * Safe offline fallback when the GitHub API is unreachable or rate-limited.
@@ -146,23 +148,46 @@ export function selectChecksumAsset(assets, apkAsset) {
 }
 
 export function normalizeRelease(raw) {
+  const apkAssets = Array.isArray(raw.assets)
+    ? raw.assets.filter(
+        (asset) =>
+          asset &&
+          typeof asset.name === 'string' &&
+          asset.name.toLowerCase().endsWith('.apk') &&
+          isSafeRepoUrl(asset.browser_download_url)
+      )
+    : [];
   const apkAsset = selectUniversalApk(raw.assets);
   const checksumAsset = selectChecksumAsset(raw.assets, apkAsset);
   const releaseUrl = isSafeRepoUrl(raw.html_url) ? raw.html_url : LATEST_RELEASE_PAGE_URL;
+  const apkDownloads = apkAssets.reduce((sum, asset) => {
+    const count = Number(asset.download_count);
+    return Number.isFinite(count) && count >= 0 ? sum + Math.floor(count) : sum;
+  }, 0);
+  const hasRealDownloadCount = apkAssets.some((asset) =>
+    Number.isFinite(Number(asset.download_count)) && Number(asset.download_count) >= 0
+  );
 
   return {
     tagName: raw.tag_name || 'Latest',
     title: raw.name || raw.tag_name || 'Saturn Release',
     publishedAt: raw.published_at || '',
     formattedDate: formatReleaseDate(raw.published_at),
+    isPrerelease: Boolean(raw.prerelease),
     releaseUrl,
     body: typeof raw.body === 'string' ? raw.body : '',
+    apkCount: apkAssets.length,
+    apkDownloads: hasRealDownloadCount ? apkDownloads : null,
     apkAsset: apkAsset
       ? {
           name: apkAsset.name,
           size: apkAsset.size,
           formattedSize: formatBytes(apkAsset.size),
           downloadUrl: apkAsset.browser_download_url,
+          downloadCount:
+            Number.isFinite(Number(apkAsset.download_count)) && Number(apkAsset.download_count) >= 0
+              ? Math.floor(Number(apkAsset.download_count))
+              : null,
         }
       : null,
     checksumAsset: checksumAsset
@@ -174,113 +199,289 @@ export function normalizeRelease(raw) {
   };
 }
 
+/**
+ * Computes exact total and version-wise APK download counts from normalized releases.
+ * Never fabricates or estimates missing counts.
+ */
+export function computeDownloadStats(releases) {
+  if (!Array.isArray(releases) || releases.length === 0) {
+    return {
+      totalDownloads: 0,
+      releaseCount: 0,
+      latestTag: null,
+      versions: [],
+    };
+  }
+
+  const latestStable = releases.find((r) => !r.isPrerelease && r.apkAsset) ||
+    releases.find((r) => !r.isPrerelease) ||
+    releases[0];
+
+  const tracked = releases.filter((r) => r.apkCount > 0 || r.apkDownloads !== null);
+  const totalDownloads = tracked.reduce(
+    (sum, r) => sum + (Number.isFinite(r.apkDownloads) ? r.apkDownloads : 0),
+    0
+  );
+
+  const versions = tracked.map((r) => {
+    const count = Number.isFinite(r.apkDownloads) ? r.apkDownloads : 0;
+    const sharePercent = totalDownloads > 0 ? (count / totalDownloads) * 100 : 0;
+    return {
+      tagName: r.tagName,
+      title: r.title,
+      publishedAt: r.publishedAt,
+      formattedDate: r.formattedDate,
+      isLatest: latestStable ? r.tagName === latestStable.tagName : false,
+      isPrerelease: r.isPrerelease,
+      apkCount: r.apkCount,
+      formattedSize: r.apkAsset ? r.apkAsset.formattedSize : '—',
+      downloadCount: count,
+      sharePercent,
+      releaseUrl: r.releaseUrl,
+    };
+  });
+
+  return {
+    totalDownloads,
+    releaseCount: tracked.length,
+    latestTag: latestStable ? latestStable.tagName : null,
+    versions,
+  };
+}
+
+export function formatRelativeTime(timestampMs, nowMs = Date.now()) {
+  if (!Number.isFinite(timestampMs) || timestampMs <= 0) return '—';
+  const diffSec = Math.max(0, Math.floor((nowMs - timestampMs) / 1000));
+  if (diffSec < 15) return 'Just now';
+  if (diffSec < 60) return `${diffSec}s ago`;
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin} min ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr} hr ago`;
+  const diffDays = Math.floor(diffHr / 24);
+  return `${diffDays}d ago`;
+}
+
+export function formatExactTimestamp(timestampMs) {
+  if (!Number.isFinite(timestampMs) || timestampMs <= 0) return '';
+  return new Intl.DateTimeFormat(undefined, {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(new Date(timestampMs));
+}
+
 function readCache() {
   try {
-    const raw = sessionStorage.getItem(CACHE_KEY);
+    const raw = localStorage.getItem(CACHE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    if (!parsed || !Array.isArray(parsed.releases) || Date.now() - parsed.ts > CACHE_TTL_MS) {
+    if (!parsed || !Array.isArray(parsed.releases) || parsed.releases.length === 0) {
       return null;
     }
-    return parsed.releases;
+    const ts = Number(parsed.ts) || 0;
+    return {
+      ts,
+      etag: typeof parsed.etag === 'string' ? parsed.etag : null,
+      releases: parsed.releases,
+      fresh: ts > 0 && Date.now() - ts < CACHE_TTL_MS,
+    };
   } catch {
     return null;
   }
 }
 
-function writeCache(releases) {
+function writeCache(releases, etag = null) {
+  const ts = Date.now();
   try {
-    sessionStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), releases }));
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ ts, etag, releases }));
   } catch {
     // Ignore storage quota or privacy-mode errors
   }
+  return ts;
 }
 
-async function fetchJsonWithTimeout(url) {
+function parseNextLink(linkHeader) {
+  if (!linkHeader) return null;
+  const match = linkHeader.match(/<([^>]+)>;\s*rel="next"/i);
+  if (!match) return null;
+  try {
+    const parsed = new URL(match[1]);
+    return parsed.origin === 'https://api.github.com' ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchJsonWithTimeout(url, { etag = null } = {}) {
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
+    const headers = { Accept: 'application/vnd.github+json' };
+    if (etag) headers['If-None-Match'] = etag;
     const response = await fetch(url, {
-      headers: { Accept: 'application/vnd.github+json' },
+      headers,
       signal: controller.signal,
     });
-    if (!response.ok) {
-      const reason =
-        response.status === 403 || response.status === 429
-          ? 'GitHub API rate limit reached'
-          : `GitHub API returned ${response.status}`;
-      throw new Error(reason);
+    if (response.status === 304) {
+      return { notModified: true, data: null, etag, nextUrl: null };
     }
-    return await response.json();
+    if (!response.ok) {
+      const resetEpochSec = Number(response.headers.get('X-RateLimit-Reset'));
+      const rateLimited = response.status === 403 || response.status === 429;
+      let reason = `GitHub API returned ${response.status}`;
+      if (rateLimited) {
+        if (Number.isFinite(resetEpochSec) && resetEpochSec > 0) {
+          const waitMin = Math.max(1, Math.ceil((resetEpochSec * 1000 - Date.now()) / 60000));
+          reason = `GitHub rate limit reached — resets in ~${waitMin} min`;
+        } else {
+          reason = 'GitHub API rate limit reached';
+        }
+      }
+      const err = new Error(reason);
+      err.rateLimited = rateLimited;
+      err.resetAt = Number.isFinite(resetEpochSec) && resetEpochSec > 0 ? resetEpochSec * 1000 : null;
+      throw err;
+    }
+    const data = await response.json();
+    return {
+      notModified: false,
+      data,
+      etag: response.headers.get('ETag') || null,
+      nextUrl: parseNextLink(response.headers.get('Link')),
+    };
   } finally {
     window.clearTimeout(timer);
   }
 }
 
+async function fetchAllPublishedReleases({ etag = null } = {}) {
+  const first = await fetchJsonWithTimeout(RELEASES_API_URL, { etag });
+  if (first.notModified) {
+    return { notModified: true, releases: null, etag: first.etag };
+  }
+  if (!Array.isArray(first.data)) {
+    throw new Error('Unexpected response from GitHub API');
+  }
+
+  const combined = [...first.data];
+  let nextUrl = first.nextUrl;
+  let pages = 1;
+  while (nextUrl && pages < MAX_RELEASE_PAGES) {
+    const page = await fetchJsonWithTimeout(nextUrl);
+    if (Array.isArray(page.data)) {
+      combined.push(...page.data);
+    }
+    nextUrl = page.nextUrl;
+    pages += 1;
+  }
+
+  return {
+    notModified: false,
+    releases: combined,
+    etag: first.etag,
+  };
+}
+
+function buildLiveResult(rawReleases, { cached, stale = false, fetchedAt, error = null }) {
+  const allPublished = rawReleases
+    .filter((r) => r && !r.draft)
+    .sort(compareReleases)
+    .map(normalizeRelease);
+  const stable = allPublished.filter((r) => !r.isPrerelease);
+  const latestPool = stable.length > 0 ? stable : allPublished;
+  const latestWithApk = latestPool.find((r) => r.apkAsset) || latestPool[0];
+  const stats = computeDownloadStats(allPublished);
+
+  return {
+    source: 'live',
+    cached,
+    stale,
+    fetchedAt,
+    error: error || (latestWithApk && !latestWithApk.apkAsset ? 'Latest release is missing a direct APK asset.' : null),
+    latest: latestWithApk,
+    all: latestPool,
+    allPublished,
+    stats,
+  };
+}
+
 /**
- * Fetches stable, non-draft, non-prerelease GitHub Releases from mayurdocs/Saturn.
- * Always resolves (never throws) with either live data or a safe /releases/latest fallback.
+ * Fetches published GitHub Releases from mayurdocs/Saturn.
+ * Uses a persistent 10-minute localStorage cache + ETag conditional requests (304)
+ * so normal browsing avoids hitting GitHub's 60 req/hr unauthenticated rate limit.
+ * Never fabricates or estimates download counts.
  */
 export async function fetchStableReleases({ bypassCache = false } = {}) {
-  if (!bypassCache) {
-    const cached = readCache();
-    if (cached && cached.length > 0) {
-      const normalized = cached.map(normalizeRelease);
-      const latestWithApk = normalized.find((r) => r.apkAsset) || normalized[0];
-      return {
-        source: 'live',
-        cached: true,
-        error: null,
-        latest: latestWithApk,
-        all: normalized,
-      };
-    }
+  const cachedEntry = readCache();
+
+  if (!bypassCache && cachedEntry && cachedEntry.fresh) {
+    return buildLiveResult(cachedEntry.releases, {
+      cached: true,
+      stale: false,
+      fetchedAt: cachedEntry.ts,
+    });
   }
 
   try {
-    const payload = await fetchJsonWithTimeout(RELEASES_API_URL);
-    if (!Array.isArray(payload)) {
-      throw new Error('Unexpected response from GitHub API');
+    const fetched = await fetchAllPublishedReleases({
+      etag: cachedEntry?.etag || null,
+    });
+
+    if (fetched.notModified && cachedEntry) {
+      const ts = writeCache(cachedEntry.releases, cachedEntry.etag);
+      return buildLiveResult(cachedEntry.releases, {
+        cached: false,
+        stale: false,
+        fetchedAt: ts,
+      });
     }
 
-    const stable = payload
-      .filter((r) => r && !r.draft && !r.prerelease)
-      .sort(compareReleases);
-
-    if (stable.length === 0) {
-      // Secondary check against /releases/latest
+    const published = (fetched.releases || []).filter((r) => r && !r.draft);
+    if (published.length === 0) {
       const single = await fetchJsonWithTimeout(LATEST_RELEASE_API_URL);
-      if (single && !single.draft && !single.prerelease) {
-        stable.push(single);
+      if (single.data && !single.data.draft) {
+        published.push(single.data);
       } else {
-        throw new Error('No stable releases found');
+        throw new Error('No published releases found');
       }
     }
 
-    writeCache(stable);
-    const normalized = stable.map(normalizeRelease);
-    const latestWithApk = normalized.find((r) => r.apkAsset) || normalized[0];
-
-    return {
-      source: 'live',
+    const sorted = published.sort(compareReleases);
+    const ts = writeCache(sorted, fetched.etag);
+    return buildLiveResult(sorted, {
       cached: false,
-      error: latestWithApk.apkAsset ? null : 'Latest release is missing a direct APK asset.',
-      latest: latestWithApk,
-      all: normalized,
-    };
+      stale: false,
+      fetchedAt: ts,
+    });
   } catch (err) {
-    const fallback = normalizeRelease(FALLBACK_RELEASE);
     const message =
       err?.name === 'AbortError'
         ? 'GitHub took too long to respond'
         : err?.message || 'Unable to reach GitHub API';
 
+    // If we have a real cached snapshot from an earlier successful fetch, preserve it transparently
+    if (cachedEntry && cachedEntry.releases.length > 0) {
+      return buildLiveResult(cachedEntry.releases, {
+        cached: true,
+        stale: true,
+        fetchedAt: cachedEntry.ts,
+        error: message,
+      });
+    }
+
+    const fallback = normalizeRelease(FALLBACK_RELEASE);
     return {
       source: 'fallback',
       cached: false,
+      stale: true,
+      fetchedAt: null,
       error: message,
       latest: fallback,
       all: [fallback],
+      allPublished: [],
+      stats: null,
     };
   }
 }
